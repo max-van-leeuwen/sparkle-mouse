@@ -92,8 +92,10 @@ export async function initializeRendererAPI(container, cursorAPI, globalScale = 
 
     // handle WebGL context loss (e.g., when system sleeps)
     const canvas = renderer.domElement;
+    let wasRunning = false; // if a scene was active when the context was lost (also true while paused)
     canvas.addEventListener('webglcontextlost', async (event) => {
         event.preventDefault();
+        wasRunning = rendererAPI.requestedFrameId != null;
         
         // stop the animation loop to prevent errors
         if (rendererAPI && rendererAPI.requestedFrameId) {
@@ -111,7 +113,7 @@ export async function initializeRendererAPI(container, cursorAPI, globalScale = 
         renderer.setSize(dimensions.width, dimensions.height, !isCanvas);
         
         // restart the scene if it was running
-        if (rendererAPI.restartScene && rendererAPI.resetParticles && !rendererAPI.isPaused) {
+        if (rendererAPI.restartScene && wasRunning) {
             await rendererAPI.restartScene();
         }
         rendererAPI.onRenderingActive.call(true);
