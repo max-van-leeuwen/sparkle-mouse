@@ -62,9 +62,16 @@ const SparkleMouseCanvas = forwardRef(function SparkleMouseCanvas(props, ref) {
     useEffect(() => {
         if (!sparkleMouse) return;
         let active = true;
+        let starting = false;
         enqueue(async () => {
             if (!active) return; // a newer sparkle came in before this one started
-            await sparkleMouse.start(sparkle);
+            starting = true;
+            try {
+                await sparkleMouse.start(sparkle);
+            } finally {
+                starting = false;
+            }
+            if (!active) return; // replaced or unmounted while starting
             // start() resets these, apply them again
             if (latest.current.paused) sparkleMouse.pause();
             sparkleMouse.setCursorTracking(latest.current.cursorTracking !== false);
@@ -72,6 +79,7 @@ const SparkleMouseCanvas = forwardRef(function SparkleMouseCanvas(props, ref) {
         });
         return () => {
             active = false;
+            if (starting) sparkleMouse.stop(); // cancels the download, so whatever is next doesn't have to wait for it
         };
     }, [sparkleMouse, sparkle]);
 
