@@ -16,8 +16,11 @@ const demoShapes = [shapeHeart, shapeSquiggly, shapeStar, shapeSwirl];
 
 
 // runs start(), stop() and destroy() one at a time per instance, so calls that aren't awaited can't overlap
+// a new call cancels any template download before it, so it never has to wait for one
 function queued(sparkleMouse, task) {
-    const result = sparkleMouse.queue.then(task);
+    if (sparkleMouse.download) sparkleMouse.download.abort();
+    const download = sparkleMouse.download = new AbortController();
+    const result = sparkleMouse.queue.then(() => task(download.signal));
     sparkleMouse.queue = result.catch(() => {}); // keep going after an error, the caller still gets it
     return result;
 }
@@ -75,6 +78,7 @@ export default class SparkleMouse {
 
         // pending start/stop/destroy calls, see queued()
         this.queue = Promise.resolve();
+        this.download = null; // AbortController of the latest call
     }
 
     /**
@@ -97,6 +101,7 @@ export default class SparkleMouse {
      * Starts rendering. If already running, stops and restarts with new settings.
      * This method must be awaited before calling other methods.
      * Calls to start(), stop() and destroy() run one after another, even when they're not awaited.
+     * If one of them is called while a template is still downloading, that download is canceled and its start() resolves without starting.
      * 
      * @param {string|Object} [sparkleData] - URL path, raw .sparkle file content, or settings object. Uses default sparkles if not provided.
      * @example
@@ -114,19 +119,24 @@ export default class SparkleMouse {
      * await sparkleMouse.start();
      */
     start(sparkleData) {
-        return queued(this, async () => {
+        return queued(this, async (signal) => {
             if (!sparkleData) sparkleData = {...defaultSparkle};
             
-            if (this.context) {
-                // already initialized, keep the renderer and only rebuild the scene
-                this.isStarted = false;
-                await restart(this.context, sparkleData, this.renderOutOfView);
-                // same state as a fresh start
-                resume(this.context);
-                setCursorTracking(this.context, true);
-            } else {
-                // start and get context
-                this.context = await start(this.canvas, sparkleData, this.isCustomCanvas, this.globalScale, this.renderOutOfView);
+            try {
+                if (this.context) {
+                    // already initialized, keep the renderer and only rebuild the scene
+                    this.isStarted = false;
+                    await restart(this.context, sparkleData, this.renderOutOfView, signal);
+                    // same state as a fresh start
+                    resume(this.context);
+                    setCursorTracking(this.context, true);
+                } else {
+                    // start and get context
+                    this.context = await start(this.canvas, sparkleData, this.isCustomCanvas, this.globalScale, this.renderOutOfView, signal);
+                }
+            } catch (error) {
+                if (signal.aborted && error.name === 'AbortError') return; // download canceled by a newer call
+                throw error;
             }
 
             this.isStarted = true;

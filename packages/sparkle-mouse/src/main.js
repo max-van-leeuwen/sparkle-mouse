@@ -12,7 +12,7 @@ import { demoShapesDrawing } from './demo.js';
 
 
 // initialize sparkle mouse for a canvas
-export async function initialize(canvas, sparkleData, isCustomCanvas = false, globalScale = 1, renderOutOfView = true) {
+export async function initialize(canvas, sparkleData, isCustomCanvas = false, globalScale = 1, renderOutOfView = true, signal) {
     // create instance context
     const context = {
         cursorAPI: null,
@@ -28,7 +28,7 @@ export async function initialize(canvas, sparkleData, isCustomCanvas = false, gl
     };
 
     // load settings
-    await loadSettings(context, sparkleData);
+    await loadSettings(context, sparkleData, signal);
     
     // helper function to get canvas dimensions
     const getCanvasDimensions = () => {
@@ -69,8 +69,8 @@ export async function initialize(canvas, sparkleData, isCustomCanvas = false, gl
 
 
 
-// parse and validate sparkle data into the context
-async function loadSettings(context, sparkleData) {
+// parse and validate sparkle data into the context (signal: optional AbortSignal, cancels the download)
+async function loadSettings(context, sparkleData, signal) {
     // parse sparkle data
     if (typeof sparkleData === 'string') {
         // check if URL or raw content
@@ -83,7 +83,7 @@ async function loadSettings(context, sparkleData) {
         if (isURL) {
             // load from URL/path
             try {
-                const response = await fetch(sparkleData);
+                const response = await fetch(sparkleData, { signal });
                 const text = await response.text();
                 context.currentSettings = SparkleMouse.parseSparkleFile(text);
             } catch (error) {
@@ -122,9 +122,9 @@ async function loadSettings(context, sparkleData) {
 
 
 // start rendering sparkles
-export async function start(canvas, sparkleData, isCustomCanvas = false, globalScale = 1, renderOutOfView = true) {
+export async function start(canvas, sparkleData, isCustomCanvas = false, globalScale = 1, renderOutOfView = true, signal) {
     // initialize
-    const context = await initialize(canvas, sparkleData, isCustomCanvas, globalScale, renderOutOfView);
+    const context = await initialize(canvas, sparkleData, isCustomCanvas, globalScale, renderOutOfView, signal);
     
     // start the scene
     await startScene(context);
@@ -136,9 +136,9 @@ export async function start(canvas, sparkleData, isCustomCanvas = false, globalS
 
 
 // restart with new sparkle data, keeping the existing renderer and listeners
-export async function restart(context, sparkleData, renderOutOfView = true) {
+export async function restart(context, sparkleData, renderOutOfView = true, signal) {
     await stopScene(context);
-    await loadSettings(context, sparkleData);
+    await loadSettings(context, sparkleData, signal);
     context.renderOutOfView = renderOutOfView;
     await startScene(context);
 }
