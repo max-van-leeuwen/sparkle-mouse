@@ -239,6 +239,7 @@ async fn open_settings_window(app: tauri::AppHandle, initialize_only: Option<boo
     if let Some(window) = app.get_webview_window("settings") {
         window.show().map_err(|e| e.to_string())?;
         if !initialize_only {
+            window.unminimize().map_err(|e| e.to_string())?;
             window.set_focus().map_err(|e| e.to_string())?;
         }
         return Ok(());
@@ -2249,8 +2250,15 @@ pub fn run() {
                         }
                     }
                 })
-                .on_tray_icon_event(|_tray, event| {
-                    if let TrayIconEvent::Click { button: MouseButton::Left, .. } = event {
+                // Windows: left click must not open the menu, or it swallows the double-click (right click still opens it)
+                .show_menu_on_left_click(!cfg!(target_os = "windows"))
+                .on_tray_icon_event(|tray, event| {
+                    // Double-click opens/focuses settings (this event is only sent on Windows)
+                    if let TrayIconEvent::DoubleClick { button: MouseButton::Left, .. } = event {
+                        let app_clone = tray.app_handle().clone();
+                        tauri::async_runtime::spawn(async move {
+                            let _ = open_settings_window(app_clone, Some(false)).await;
+                        });
                     }
                 })
                 .build(app)?;
