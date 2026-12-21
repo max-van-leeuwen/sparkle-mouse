@@ -12,6 +12,7 @@ GPU optimized sparkles for Windows + Mac + Web
 <br>Made with Three.js
 
 [![Website](https://img.shields.io/badge/Website-sparklemou.se-blue)](https://www.sparklemou.se)
+[![npm](https://img.shields.io/npm/v/sparkle-mouse)](https://www.npmjs.com/package/sparkle-mouse)
 
 <br><b>[Video (youtube)!](https://www.youtube.com/watch?v=I9LLf8ShzNA)</b><br>
 <a href="https://www.youtube.com/watch?v=I9LLf8ShzNA"><img src="https://img.youtube.com/vi/I9LLf8ShzNA/hqdefault.jpg" alt="Sparkle Mouse Demo" width="160"/></a>
@@ -32,7 +33,7 @@ GPU optimized sparkles for Windows + Mac + Web
 
 ## What Can It Do?
 
-Sparkle Mouse brings that nostalgic webcore aesthetic to your desktop or website. It renders customizable particles next to you cursor, or full-screen.
+Sparkle Mouse brings that nostalgic webcore aesthetic to your desktop or website. It renders customizable particles next to your cursor, or full-screen.
 
 <br>
 <img src="readme-media/UI.gif" height="400" style="image-rendering: pixelated;"/>
